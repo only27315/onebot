@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onebot AI - 项目架构框架图</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #1a1a2e; --bg-card: #16213e; --bg-card-hover: #1a2745;
+  --text: #e0e0e0; --text-dim: #a0a0b0; --border: #2a2a4a;
+  --channel: #2196F3; --bus: #FF9800; --agent: #4CAF50;
+  --service: #9C27B0; --provider: #F44336; --tool: #00BCD4; --infra: #607D8B;
+  --accent: #64ffda;
+}
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh;
+}
+.top-nav {
+  position: sticky; top: 0; z-index: 100;
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  border-bottom: 2px solid #3a3a6a;
+  padding: 14px 24px; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+.top-nav h1 { font-size: 1.35em; font-weight: 700; }
+.top-nav h1 span { color: var(--accent); }
+.nav-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.nav-btn {
+  padding: 6px 14px; border: 1px solid var(--border); border-radius: 6px;
+  background: transparent; color: var(--text); cursor: pointer;
+  font-size: 0.82em; transition: all 0.2s;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.08); border-color: var(--accent); color: var(--accent); }
+.nav-btn.active { background: rgba(100,255,218,0.12); border-color: var(--accent); color: var(--accent); }
+
+.container { max-width: 1520px; margin: 0 auto; padding: 20px; }
+
+.legend {
+  display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px;
+  padding: 12px 16px; background: var(--bg-card); border-radius: 8px; align-items: center;
+}
+.legend span { display: flex; align-items: center; gap: 6px; font-size: 0.83em; }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+.architecture-overview {
+  background: var(--bg-card); border-radius: 12px; padding: 20px;
+  margin-bottom: 24px; border: 1px solid var(--border);
+}
+.overview-cols { display: flex; gap: 14px; flex-wrap: wrap; }
+.overview-col {
+  flex: 1; min-width: 180px; padding: 14px; border-radius: 8px;
+  text-align: center; font-weight: 600; font-size: 0.9em;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative;
+}
+.overview-col::after {
+  content: '▼'; position: absolute; bottom: -26px; font-size: 1.1em; opacity: 0.5;
+}
+.overview-col:last-child::after { display: none; }
+.ov-channel { background: rgba(33,150,243,0.16); border: 1px solid rgba(33,150,243,0.4); }
+.ov-bus { background: rgba(255,152,0,0.16); border: 1px solid rgba(255,152,0,0.4); }
+.ov-agent { background: rgba(76,175,80,0.16); border: 1px solid rgba(76,175,80,0.4); }
+.ov-service { background: rgba(156,39,176,0.16); border: 1px solid rgba(156,39,176,0.4); }
+.ov-provider { background: rgba(244,67,54,0.16); border: 1px solid rgba(244,67,54,0.4); }
+.overview-col .sub { font-size: 0.76em; font-weight: 400; opacity: 0.7; }
+
+.module-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(470px, 1fr)); gap: 16px;
+}
+@media (max-width: 520px) { .module-grid { grid-template-columns: 1fr; } }
+
+.module-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+  overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s;
+}
+.module-card:hover { border-color: #4a4a8a; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+.module-card.open { border-color: #5a5aaa; }
+.module-card.hidden { display: none; }
+
+.card-header {
+  padding: 13px 18px; cursor: pointer; display: flex; align-items: center;
+  justify-content: space-between; gap: 10px; user-select: none; transition: background 0.2s;
+}
+.card-header:hover { background: rgba(255,255,255,0.03); }
+.card-title { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.02em; }
+.card-badge {
+  padding: 3px 10px; border-radius: 12px; font-size: 0.73em; font-weight: 600; white-space: nowrap;
+}
+.bg-channel { background: rgba(33,150,243,0.25); color: #64B5F6; }
+.bg-bus { background: rgba(255,152,0,0.25); color: #FFB74D; }
+.bg-agent { background: rgba(76,175,80,0.25); color: #81C784; }
+.bg-service { background: rgba(156,39,176,0.25); color: #CE93D8; }
+.bg-provider { background: rgba(244,67,54,0.25); color: #EF9A9A; }
+.bg-tool { background: rgba(0,188,212,0.25); color: #80DEEA; }
+.bg-infra { background: rgba(96,125,139,0.25); color: #B0BEC5; }
+
+.card-arrow { font-size: 0.78em; opacity: 0.5; transition: transform 0.3s; }
+.module-card.open .card-arrow { transform: rotate(180deg); }
+.card-body { display: none; padding: 0 18px 16px; }
+.module-card.open .card-body { display: block; }
+.card-desc { font-size: 0.86em; color: var(--text-dim); margin-bottom: 12px; }
+.file-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+.file-tag {
+  padding: 2px 9px; background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 4px;
+  font-size: 0.78em; font-family: 'Consolas','Courier New',monospace; color: #7ecfff;
+}
+.detail-section { margin-top: 10px; }
+.detail-section h4 { font-size: 0.83em; color: var(--accent); margin-bottom: 6px; letter-spacing: 0.5px; }
+.detail-list { list-style: none; }
+.detail-list li { font-size: 0.82em; padding: 3px 0 3px 14px; position: relative; color: var(--text-dim); }
+.detail-list li::before { content: '›'; position: absolute; left: 0; color: var(--accent); }
+.detail-table { width: 100%; border-collapse: collapse; font-size: 0.8em; margin-top: 4px; }
+.detail-table th { text-align: left; padding: 5px 7px; color: var(--accent); border-bottom: 1px solid var(--border); font-size: 0.88em; }
+.detail-table td { padding: 4px 7px; border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text-dim); }
+
+.section-divider {
+  margin: 30px 0; padding: 12px 20px; background: linear-gradient(90deg, transparent, rgba(100,255,218,0.08), transparent);
+  border-radius: 6px; text-align: center; font-size: 1.15em; font-weight: 700; color: var(--accent);
+  letter-spacing: 2px;
+}
+
+.pipeline {
+  background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid var(--border);
+}
+.pipeline h3 { margin-bottom: 16px; font-size: 1.1em; }
+.pipeline-flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; justify-content: center; }
+.pipe-step { padding: 14px 22px; border-radius: 8px; text-align: center; font-size: 0.85em; font-weight: 600; min-width: 105px; }
+.pipe-arrow { padding: 0 6px; font-size: 1.4em; opacity: 0.45; }
+.s1 { background: rgba(33,150,243,0.2); border: 1px solid rgba(33,150,243,0.4); }
+.s2 { background: rgba(255,152,0,0.2); border: 1px solid rgba(255,152,0,0.4); }
+.s3 { background: rgba(76,175,80,0.2); border: 1px solid rgba(76,175,80,0.4); }
+.s4 { background: rgba(156,39,176,0.2); border: 1px solid rgba(156,39,176,0.4); }
+.s5 { background: rgba(244,67,54,0.2); border: 1px solid rgba(244,67,54,0.4); }
+.s6 { background: rgba(0,188,212,0.2); border: 1px solid rgba(0,188,212,0.4); }
+.s7 { background: rgba(96,125,139,0.2); border: 1px solid rgba(96,125,139,0.4); }
+.pipe-step .step-num { font-size: 0.68em; opacity: 0.55; display: block; }
+.pipe-step .step-detail { font-size: 0.7em; font-weight: 400; opacity: 0.6; display: block; margin-top: 3px; }
+
+.state-machine {
+  background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid var(--border);
+}
+.state-machine h3 { margin-bottom: 16px; font-size: 1.1em; }
+.state-flow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.state-node {
+  padding: 11px 18px; border-radius: 8px; text-align: center; font-weight: 600; font-size: 0.83em; min-width: 95px;
+  background: rgba(76,175,80,0.14); border: 1px solid rgba(76,175,80,0.35); transition: all 0.2s;
+}
+.state-node:hover { background: rgba(76,175,80,0.24); transform: translateY(-2px); }
+.state-connector { font-size: 1.2em; opacity: 0.35; margin: 0 2px; }
+.state-desc { font-size: 0.68em; font-weight: 400; opacity: 0.55; display: block; margin-top: 3px; }
+
+.memory-flow {
+  background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid var(--border);
+}
+.memory-flow h3 { margin-bottom: 16px; font-size: 1.1em; }
+.mem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 700px) { .mem-grid { grid-template-columns: 1fr; } }
+.mem-card {
+  background: rgba(156,39,176,0.1); border: 1px solid rgba(156,39,176,0.25);
+  border-radius: 8px; padding: 14px;
+}
+.mem-card h4 { color: var(--accent); margin-bottom: 8px; font-size: 0.9em; }
+.mem-card ul { list-style: none; }
+.mem-card li { font-size: 0.8em; padding: 2px 0 2px 12px; position: relative; color: var(--text-dim); }
+.mem-card li::before { content: '•'; position: absolute; left: 0; color: #CE93D8; }
+
+footer {
+  text-align: center; padding: 20px; color: var(--text-dim);
+  font-size: 0.78em; border-top: 1px solid var(--border); margin-top: 30px;
+}
+</style>
+</head>
+<body>
+
+<nav class="top-nav">
+  <h1>🤖 <span>Onebot AI</span> 项目架构框架图</h1>
+  <div class="nav-actions">
+    <button class="nav-btn active" id="btn-expand" onclick="expandAll()">全部展开</button>
+    <button class="nav-btn" id="btn-collapse" onclick="collapseAll()">全部折叠</button>
+    <button class="nav-btn active" onclick="filterLayer('all')">全部模块</button>
+    <button class="nav-btn" onclick="filterLayer('channel')">接入层</button>
+    <button class="nav-btn" onclick="filterLayer('agent')">核心引擎</button>
+    <button class="nav-btn" onclick="filterLayer('service')">服务层</button>
+    <button class="nav-btn" onclick="filterLayer('tool')">工具层</button>
+    <button class="nav-btn" onclick="filterLayer('provider')">提供商层</button>
+    <button class="nav-btn" onclick="filterLayer('infra')">基础设施</button>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- 图例 -->
+  <div class="legend">
+    <strong style="font-size:0.88em">图例：</strong>
+    <span><span class="legend-dot" style="background:var(--channel)"></span> 接入层</span>
+    <span><span class="legend-dot" style="background:var(--bus)"></span> 消息总线</span>
+    <span><span class="legend-dot" style="background:var(--agent)"></span> 核心引擎</span>
+    <span><span class="legend-dot" style="background:var(--service)"></span> 服务层</span>
+    <span><span class="legend-dot" style="background:var(--provider)"></span> 提供商层</span>
+    <span><span class="legend-dot" style="background:var(--tool)"></span> 工具层</span>
+    <span><span class="legend-dot" style="background:var(--infra)"></span> 基础设施</span>
+  </div>
+
+  <!-- ===== 分层架构总览 ===== -->
+  <div class="architecture-overview">
+    <h3 style="margin-bottom:16px">📐 分层架构总览</h3>
+    <div class="overview-cols">
+      <div class="overview-col ov-channel">
+        <div>📱 接入层</div>
+        <div class="sub">DingTalk / Feishu / QQ / WeChat / WeCom<br>Email / WebSocket / CLI / API</div>
+      </div>
+      <div class="overview-col ov-bus">
+        <div>📨 消息总线</div>
+        <div class="sub">InboundMessage → OutboundMessage<br>异步事件驱动 · 背压控制</div>
+      </div>
+      <div class="overview-col ov-agent">
+        <div>⚙️ 核心引擎层</div>
+        <div class="sub">AgentLoop → AgentRunner<br>ContextBuilder → ToolRegistry</div>
+      </div>
+      <div class="overview-col ov-service">
+        <div>🔧 服务层</div>
+        <div class="sub">SessionManager / MemoryStore / Consolidator<br>Dream / Heartbeat / AutoCompact</div>
+      </div>
+      <div class="overview-col ov-provider">
+        <div>☁️ 提供商层</div>
+        <div class="sub">Anthropic / OpenAI / Azure / Bedrock<br>Ollama / DeepSeek / Groq / OpenRouter / ...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 消息处理流水线 ===== -->
+  <div class="pipeline">
+    <h3>🔄 消息处理流水线 (一图看懂完整流程)</h3>
+    <div class="pipeline-flow">
+      <div class="pipe-step s1">
+        <span class="step-num">STEP 1</span>
+        用户消息
+        <span class="step-detail">通道接收<br>媒体解码</span>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step s2">
+        <span class="step-num">STEP 2</span>
+        消息总线
+        <span class="step-detail">InboundMessage<br>入队分发</span>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step s3">
+        <span class="step-num">STEP 3</span>
+        AgentLoop
+        <span class="step-detail">状态机<br>命令路由</span>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step s4">
+        <span class="step-num">STEP 4</span>
+        上下文构建
+        <span class="step-detail">SOUL+记忆+技能<br>+历史+工具定义</span>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step s5">
+        <span class="step-num">STEP 5</span>
+        LLM 推理
+        <span class="step-detail">Anthropic/OpenAI<br>流式响应</span>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step s6">
+        <span class="step-num">STEP 6</span>
+        工具执行
+        <span class="step-detail">安全检测<br>并行/串行</span>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step s7">
+        <span class="step-num">STEP 7</span>
+        响应输出
+        <span class="step-detail">OutboundMessage<br>通道发送</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 状态机流转图 ===== -->
+  <div class="state-machine">
+    <h3>⚡ AgentLoop 状态机流转图</h3>
+    <div class="state-flow">
+      <div class="state-node">RESTORE<span class="state-desc">恢复会话</span></div>
+      <span class="state-connector">→</span>
+      <div class="state-node">COMPACT<span class="state-desc">压缩历史</span></div>
+      <span class="state-connector">→</span>
+      <div class="state-node">COMMAND<span class="state-desc">命令分发</span></div>
+      <span class="state-connector">→</span>
+      <div class="state-node">BUILD<span class="state-desc">构建上下文</span></div>
+      <span class="state-connector">→</span>
+      <div class="state-node">RUN<span class="state-desc">执行循环</span></div>
+      <span class="state-connector">→</span>
+      <div class="state-node">SAVE<span class="state-desc">保存会话</span></div>
+      <span class="state-connector">→</span>
+      <div class="state-node">RESPOND<span class="state-desc">发送响应</span></div>
+      <span class="state-connector">→</span>
+      <div class="state-node" style="background:rgba(244,67,54,0.14);border-color:rgba(244,67,54,0.35)">DONE<span class="state-desc">完成</span></div>
+    </div>
+    <div style="text-align:center;margin-top:10px;font-size:0.78em;opacity:0.5">快捷命令 (/stop, /restart) 从 COMMAND 直接跳转到 DONE</div>
+  </div>
+
+  <!-- ===== 记忆系统流程图 ===== -->
+  <div class="memory-flow">
+    <h3>🧠 记忆系统三级架构</h3>
+    <div class="mem-grid">
+      <div class="mem-card">
+        <h4>L1 · Consolidator（轻量级压缩）</h4>
+        <ul>
+          <li>触发：token 预算超过 context_window 的 50%</li>
+          <li>触发时机：每次 LLM 调用前自动检查</li>
+          <li>策略：用户回合边界分割 + LLM 摘要</li>
+          <li>产出：以文本摘要存入 Session.metadata</li>
+          <li>降级：LLM 失败时回退为原文转储</li>
+        </ul>
+      </div>
+      <div class="mem-card">
+        <h4>L2 · AutoCompact（自动压缩）</h4>
+        <ul>
+          <li>触发：会话空闲超过 session_ttl_minutes</li>
+          <li>触发时机：新消息到达时检查</li>
+          <li>策略：保留最近 8 条 + 其余压缩</li>
+          <li>产出：压缩摘要写入 history.jsonl</li>
+          <li>缓存：摘要存入内存字典避免重复压缩</li>
+        </ul>
+      </div>
+      <div class="mem-card">
+        <h4>L3 · Dream（深度记忆处理）</h4>
+        <ul>
+          <li>触发：定时（默认每 2 小时）</li>
+          <li>触发时机：CronService 调度</li>
+          <li>策略：两阶段 LLM 分析+编辑</li>
+          <li>产出：直接编辑 MEMORY.md/SOUL.md/USER.md</li>
+          <li>版本：GitStore 自动提交变更</li>
+        </ul>
+      </div>
+      <div class="mem-card">
+        <h4>📁 MemoryStore（存储底座）</h4>
+        <ul>
+          <li>纯文件 I/O，管理所有记忆文件</li>
+          <li>Git 集成：自动跟踪变更 + blame</li>
+          <li>游标机制：.cursor / .dream_cursor</li>
+          <li>原子写入：临时文件 + 重命名</li>
+          <li>旧格式迁移：HISTORY.md → history.jsonl</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-divider">📦 全部功能模块详情</div>
+
+  <!-- ===== 模块卡片 ===== -->
+  <div class="module-grid" id="moduleGrid">
+
+    <!-- 接入层: Channels 通道系统 -->
+    <div class="module-card open" data-layer="channel">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-channel">接入层</span>Channels 多平台通道系统</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">多平台消息接入的统一抽象层，提供标准化的消息收发接口，支持 10+ 种聊天平台和协议。</div>
+        <div class="file-list">
+          <span class="file-tag">channels/base.py</span><span class="file-tag">channels/manager.py</span>
+          <span class="file-tag">channels/registry.py</span><span class="file-tag">channels/websocket.py</span>
+          <span class="file-tag">channels/dingtalk.py</span><span class="file-tag">channels/feishu.py</span>
+          <span class="file-tag">channels/qq.py</span><span class="file-tag">channels/wecom.py</span>
+          <span class="file-tag">channels/weixin.py</span><span class="file-tag">channels/email.py</span>
+          <span class="file-tag">channels/matrix.py</span>
+        </div>
+        <div class="detail-section">
+          <h4>BaseChannel 核心接口（channels/base.py）</h4>
+          <table class="detail-table">
+            <tr><th>方法</th><th>功能</th><th>实现逻辑</th></tr>
+            <tr><td>login()</td><td>平台登录认证</td><td>各平台独立的认证流程（OAuth/Token/AppKey+Secret）</td></tr>
+            <tr><td>start()</td><td>启动消息监听</td><td>建立长连接或轮询，开始消费平台消息流</td></tr>
+            <tr><td>stop()</td><td>停止消息监听</td><td>优雅关闭连接，释放资源</td></tr>
+            <tr><td>send_message()</td><td>发送响应消息</td><td>将 OutboundMessage 转换为平台特定格式发送</td></tr>
+            <tr><td>transcribe_audio()</td><td>语音转文字</td><td>接收音频附件，调用 TranscriptionProvider 返回文本</td></tr>
+          </table>
+        </div>
+        <div class="detail-section">
+          <h4>ChannelManager（channels/manager.py）</h4>
+          <ul class="detail-list">
+            <li>统一管理所有通道的生命周期（启动/停止/重启）</li>
+            <li>Delta 消息合并：短时间内多条消息合并为一条</li>
+            <li>统一错误处理与自动重连</li>
+            <li>支持 disabled_channels 黑名单配置</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 接入层: API Server -->
+    <div class="module-card open" data-layer="channel">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-channel">接入层</span>API Server 接口服务</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">OpenAI 兼容的 HTTP API 服务器，支持外部程序通过标准接口调用代理。</div>
+        <div class="file-list"><span class="file-tag">api/server.py</span></div>
+        <div class="detail-section">
+          <h4>API 端点</h4>
+          <table class="detail-table">
+            <tr><th>端点</th><th>方法</th><th>功能</th></tr>
+            <tr><td>/v1/chat/completions</td><td>POST</td><td>聊天补全（支持 streaming 和非 streaming）</td></tr>
+            <tr><td>/v1/models</td><td>GET</td><td>列出可用模型</td></tr>
+            <tr><td>/v1/sessions</td><td>GET/POST/DELETE</td><td>会话管理（列出/创建/删除）</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 接入层: CLI -->
+    <div class="module-card open" data-layer="channel">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-channel">接入层</span>CLI 命令行界面</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">基于 typer 的交互式命令行界面，提供终端内与代理对话的能力。</div>
+        <div class="file-list">
+          <span class="file-tag">cli/commands.py</span><span class="file-tag">cli/models.py</span>
+          <span class="file-tag">cli/onboard.py</span><span class="file-tag">cli/stream.py</span>
+        </div>
+        <div class="detail-section">
+          <h4>CLI 命令</h4>
+          <table class="detail-table">
+            <tr><th>命令</th><th>功能</th></tr>
+            <tr><td>onebot start</td><td>启动交互式对话</td></tr>
+            <tr><td>onebot config</td><td>配置管理（查看/设置）</td></tr>
+            <tr><td>onebot model</td><td>切换模型</td></tr>
+            <tr><td>onebot skill</td><td>技能管理</td></tr>
+            <tr><td>onebot session</td><td>会话管理（列出/查看/删除）</td></tr>
+            <tr><td>onebot onboard</td><td>初始化引导向导</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 消息总线 -->
+    <div class="module-card open" data-layer="bus">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-bus">消息总线</span>Bus 消息总线</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">异步事件驱动的消息传递中枢，解耦消息生产者（通道）和消费者（AgentLoop）。</div>
+        <div class="file-list"><span class="file-tag">bus/events.py</span><span class="file-tag">bus/queue.py</span></div>
+        <div class="detail-section">
+          <h4>数据模型（bus/events.py）</h4>
+          <table class="detail-table">
+            <tr><th>字段</th><th>InboundMessage</th><th>OutboundMessage</th></tr>
+            <tr><td>channel</td><td>来源通道名称</td><td>目标通道名称</td></tr>
+            <tr><td>chat_id</td><td>来源聊天/群组 ID</td><td>目标聊天 ID</td></tr>
+            <tr><td>sender_id</td><td>发送者唯一标识</td><td>—</td></tr>
+            <tr><td>content</td><td>消息文本内容</td><td>响应文本内容</td></tr>
+            <tr><td>media</td><td>附件列表（图片/音频/文件）</td><td>—</td></tr>
+            <tr><td>session_key</td><td>会话路由键</td><td>—</td></tr>
+            <tr><td>metadata</td><td>扩展元数据</td><td>标记字段（_stream_delta / _progress / _final）</td></tr>
+          </table>
+        </div>
+        <div class="detail-section">
+          <h4>消息队列机制（bus/queue.py）</h4>
+          <ul class="detail-list">
+            <li>InboundQueue：asyncio.Queue，通道写入 → AgentLoop 消费</li>
+            <li>OutboundQueue：asyncio.Queue，AgentLoop 写入 → 通道消费发送</li>
+            <li>背压控制：队列满时生产者等待，防止内存溢出</li>
+            <li>短时去重：(channel, chat_id, content_hash) 组合去重</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 核心引擎: AgentLoop -->
+    <div class="module-card open" data-layer="agent">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-agent">核心引擎</span>AgentLoop 代理循环</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">整个系统的核心处理引擎，采用有限状态机驱动，集成所有组件完成消息处理的完整生命周期。</div>
+        <div class="file-list">
+          <span class="file-tag">agent/loop.py</span><span class="file-tag">agent/hook.py</span><span class="file-tag">agent/progress_hook.py</span>
+        </div>
+        <div class="detail-section">
+          <h4>核心组件集成</h4>
+          <table class="detail-table">
+            <tr><th>组件</th><th>类型</th><th>作用</th></tr>
+            <tr><td>bus</td><td>MessageBus</td><td>消息收发中枢</td></tr>
+            <tr><td>provider</td><td>LLMProvider</td><td>LLM 调用入口</td></tr>
+            <tr><td>context</td><td>ContextBuilder</td><td>构建完整上下文（身份+记忆+技能+历史）</td></tr>
+            <tr><td>sessions</td><td>SessionManager</td><td>会话持久化和恢复</td></tr>
+            <tr><td>tools</td><td>ToolRegistry</td><td>工具注册和查找</td></tr>
+            <tr><td>runner</td><td>AgentRunner</td><td>LLM+工具的多轮执行循环</td></tr>
+            <tr><td>consolidator</td><td>Consolidator</td><td>token 预算触发的轻量级压缩</td></tr>
+            <tr><td>dream</td><td>Dream</td><td>定时重量级记忆处理</td></tr>
+            <tr><td>subagents</td><td>SubagentManager</td><td>后台子代理管理</td></tr>
+            <tr><td>auto_compact</td><td>AutoCompact</td><td>空闲会话自动压缩</td></tr>
+          </table>
+        </div>
+        <div class="detail-section">
+          <h4>并发控制</h4>
+          <ul class="detail-list">
+            <li>信号量限制：ONEBOT_MAX_CONCURRENT_REQUESTS（默认 3）</li>
+            <li>会话锁：asyncio.Lock 确保同一会话串行处理</li>
+            <li>优先级命令（/stop, /restart）：在执行锁之外处理</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 核心引擎: AgentRunner -->
+    <div class="module-card open" data-layer="agent">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-agent">核心引擎</span>AgentRunner 工具执行循环</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">执行 LLM 推理 + 工具调用的多轮循环，最大 200 次迭代，处理上下文治理、安全检测、错误恢复。</div>
+        <div class="file-list"><span class="file-tag">agent/runner.py</span></div>
+        <div class="detail-section">
+          <h4>单轮迭代四阶段</h4>
+          <ul class="detail-list">
+            <li><b>1. 上下文治理</b>：drop_orphan_tool_results → backfill_missing_results → microcompact → apply_tool_result_budget → snip_history</li>
+            <li><b>2. 模型调用</b>：构建请求 → 流式调用 LLM → 解析 content + tool_calls + reasoning</li>
+            <li><b>3. 工具执行</b>：解析 ToolCallRequest → SSRF/workspace 安全检测 → 并发或串行执行</li>
+            <li><b>4. 结果处理</b>：归一化工具结果 → 注入消息列表 → 检查是否继续迭代</li>
+          </ul>
+        </div>
+        <div class="detail-section">
+          <h4>安全边界检查</h4>
+          <table class="detail-table">
+            <tr><th>检查项</th><th>检测方式</th><th>处理策略</th></tr>
+            <tr><td>SSRF 防护</td><td>URL 解析 + DNS 解析 + IP 匹配</td><td>直接拒绝并提示</td></tr>
+            <tr><td>工作空间越界</td><td>路径规范化 + 前缀匹配</td><td>渐进式警告</td></tr>
+            <tr><td>重复外部查询</td><td>同 URL 计数器</td><td>超阈值节流</td></tr>
+            <tr><td>空响应恢复</td><td>content 为空且无 tool_calls</td><td>最多重试 2 次</td></tr>
+            <tr><td>长度恢复</td><td>finish_reason == 'length'</td><td>最多恢复 3 次</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 核心引擎: ContextBuilder -->
+    <div class="module-card open" data-layer="agent">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-agent">核心引擎</span>ContextBuilder 上下文构建器</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">按优先级顺序组合多源信息，构建完整的 LLM 系统提示词和消息列表。</div>
+        <div class="file-list">
+          <span class="file-tag">agent/context.py</span><span class="file-tag">agent/skills.py</span>
+          <span class="file-tag">agent/model_presets.py</span>
+        </div>
+        <div class="detail-section">
+          <h4>上下文组成（按注入顺序）</h4>
+          <table class="detail-table">
+            <tr><th>序号</th><th>组件</th><th>来源</th><th>格式</th></tr>
+            <tr><td>1</td><td>系统身份</td><td>SOUL.md</td><td>Markdown 模板渲染</td></tr>
+            <tr><td>2</td><td>引导指令</td><td>AGENTS.md</td><td>Markdown 模板渲染</td></tr>
+            <tr><td>3</td><td>平台策略</td><td>platform_policy.md</td><td>Jinja2 按通道自适应</td></tr>
+            <tr><td>4</td><td>长期记忆</td><td>MEMORY.md</td><td>Markdown 原文</td></tr>
+            <tr><td>5</td><td>用户信息</td><td>USER.md</td><td>Markdown 原文</td></tr>
+            <tr><td>6</td><td>工具策略</td><td>TOOLS.md</td><td>Markdown 模板渲染</td></tr>
+            <tr><td>7</td><td>技能描述</td><td>skills/*/SKILL.md</td><td>Markdown 拼接</td></tr>
+            <tr><td>8</td><td>会话摘要</td><td>合并缓存</td><td>纯文本</td></tr>
+            <tr><td>9</td><td>对话历史</td><td>Session.messages</td><td>JSON 消息数组</td></tr>
+            <tr><td>10</td><td>工具定义</td><td>ToolRegistry</td><td>OpenAI JSON Schema</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 核心引擎: Hook -->
+    <div class="module-card open" data-layer="agent">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-agent">核心引擎</span>AgentHook 生命周期钩子</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">代理生命周期的钩子机制，允许外部代码介入关键节点。支持 SDK 调用、进度追踪、子代理监控等场景。</div>
+        <div class="file-list"><span class="file-tag">agent/hook.py</span><span class="file-tag">agent/progress_hook.py</span></div>
+        <div class="detail-section">
+          <h4>可用钩子</h4>
+          <table class="detail-table">
+            <tr><th>钩子</th><th>触发时机</th></tr>
+            <tr><td>before_iteration</td><td>每轮 LLM 调用前</td></tr>
+            <tr><td>after_iteration</td><td>每轮 LLM 调用后</td></tr>
+            <tr><td>before_execute_tools</td><td>工具执行前</td></tr>
+            <tr><td>after_execute_tool</td><td>单个工具执行后</td></tr>
+            <tr><td>on_final_response</td><td>最终响应生成时</td></tr>
+            <tr><td>on_error</td><td>发生错误时</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 核心引擎: SubagentManager -->
+    <div class="module-card open" data-layer="agent">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-agent">核心引擎</span>SubagentManager 子代理管理</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">管理后台异步执行的子代理，支持独立工具注册、状态跟踪和事件回调。</div>
+        <div class="file-list"><span class="file-tag">agent/subagent.py</span></div>
+        <div class="detail-section">
+          <h4>SubagentStatus 状态流转</h4>
+          <ul class="detail-list">
+            <li>initializing → awaiting_tools → tools_completed → final_response → done</li>
+            <li>异常时 → error</li>
+            <li>实时追踪：iteration 计数、tool_events 事件列表、usage token 统计</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 核心引擎: Skills -->
+    <div class="module-card open" data-layer="agent">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-agent">核心引擎</span>Skills 技能系统</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">可扩展的技能描述和加载系统，LLM 通过技能描述自主选择调用。</div>
+        <div class="file-list"><span class="file-tag">agent/skills.py</span><span class="file-tag">skills/*/SKILL.md</span></div>
+        <div class="detail-section">
+          <h4>内置技能（12 个）</h4>
+          <table class="detail-table">
+            <tr><th>技能</th><th>目录</th><th>功能</th></tr>
+            <tr><td>cron</td><td>skills/cron/</td><td>定时任务编排</td></tr>
+            <tr><td>github</td><td>skills/github/</td><td>GitHub 操作</td></tr>
+            <tr><td>image-generation</td><td>skills/image-generation/</td><td>图像生成引导</td></tr>
+            <tr><td>long-goal</td><td>skills/long-goal/</td><td>长期目标追踪</td></tr>
+            <tr><td>memory</td><td>skills/memory/</td><td>记忆管理引导</td></tr>
+            <tr><td>summarize</td><td>skills/summarize/</td><td>内容摘要</td></tr>
+            <tr><td>tmux</td><td>skills/tmux/</td><td>Tmux 会话管理</td></tr>
+            <tr><td>weather</td><td>skills/weather/</td><td>天气查询</td></tr>
+            <tr><td>skill-creator</td><td>skills/skill-creator/</td><td>技能创建工具</td></tr>
+            <tr><td>clawhub</td><td>skills/clawhub/</td><td>技能市场同步</td></tr>
+            <tr><td>my</td><td>skills/my/</td><td>用户自定义技能</td></tr>
+            <tr><td>update-setup</td><td>skills/update-setup/</td><td>环境更新</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 服务层: MemoryStore -->
+    <div class="module-card open" data-layer="service">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-service">服务层</span>MemoryStore 记忆存储</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">纯文件 I/O 的记忆存储层，管理 workspace 中的关键记忆文件，集成 Git 版本控制。</div>
+        <div class="file-list"><span class="file-tag">agent/memory.py</span><span class="file-tag">utils/gitstore.py</span></div>
+        <div class="detail-section">
+          <h4>管理文件清单</h4>
+          <table class="detail-table">
+            <tr><th>文件</th><th>格式</th><th>写入方式</th><th>用途</th></tr>
+            <tr><td>SOUL.md</td><td>Markdown</td><td>手动/Dream编辑</td><td>代理身份和人格定义</td></tr>
+            <tr><td>USER.md</td><td>Markdown</td><td>手动/Dream编辑</td><td>用户档案信息</td></tr>
+            <tr><td>MEMORY.md</td><td>Markdown</td><td>Dream编辑</td><td>长期事实性知识</td></tr>
+            <tr><td>memory/MEMORY.md</td><td>Markdown</td><td>Dream编辑</td><td>动态记忆存储</td></tr>
+            <tr><td>memory/history.jsonl</td><td>JSONL</td><td>Consolidator追加</td><td>会话历史归档</td></tr>
+            <tr><td>memory/.cursor</td><td>整数</td><td>覆盖写入</td><td>历史归档游标</td></tr>
+            <tr><td>memory/.dream_cursor</td><td>整数</td><td>覆盖写入</td><td>Dream处理游标</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 服务层: SessionManager -->
+    <div class="module-card open" data-layer="service">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-service">服务层</span>SessionManager 会话管理</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">管理对话会话的完整生命周期：创建、加载、保存、持久化。会话以 JSONL 格式原子写入磁盘。</div>
+        <div class="file-list"><span class="file-tag">session/manager.py</span><span class="file-tag">session/goal_state.py</span></div>
+        <div class="detail-section">
+          <h4>Session 数据结构</h4>
+          <table class="detail-table">
+            <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+            <tr><td>key</td><td>str</td><td>会话标识 {channel}:{chat_id}</td></tr>
+            <tr><td>messages</td><td>list[dict]</td><td>完整消息历史（role/content/tool_calls/timestamp）</td></tr>
+            <tr><td>metadata</td><td>dict</td><td>运行时状态（摘要/检查点/文件状态/goal_state）</td></tr>
+            <tr><td>last_consolidated</td><td>int</td><td>已合并消息的索引位置</td></tr>
+            <tr><td>updated_at</td><td>datetime</td><td>最后更新时间</td></tr>
+          </table>
+        </div>
+        <div class="detail-section">
+          <h4>关键操作</h4>
+          <ul class="detail-list">
+            <li>原子性写入：临时文件 → 重命名，确保数据一致性</li>
+            <li>延迟加载：仅在首次访问时从磁盘加载</li>
+            <li>内存缓存：活跃会话缓存于内存减少 I/O</li>
+            <li>统一会话模式：所有通道共用同一会话（unified_session 配置）</li>
+            <li>GoalState：会话级别的目标状态追踪（session/goal_state.py）</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 服务层: Consolidator -->
+    <div class="module-card open" data-layer="service">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-service">服务层</span>Consolidator 轻量级压缩</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">LLM 调用前自动将超出 token 预算的历史消息总结归档到 history.jsonl。</div>
+        <div class="file-list"><span class="file-tag">agent/memory.py</span></div>
+        <div class="detail-section">
+          <h4>压缩执行流程</h4>
+          <ul class="detail-list">
+            <li>1. tiktoken 估算未压缩消息段的 token 数</li>
+            <li>2. 判断：估算值 > context_window 的 50% 则触发</li>
+            <li>3. 查找最近的用户消息边界作为分割点</li>
+            <li>4. 保留最近 8 条消息不压缩（RECENT_SUFFIX_MESSAGES）</li>
+            <li>5. LLM 使用 consolidator_archive.md 模板生成摘要</li>
+            <li>6. 更新 last_consolidated 游标</li>
+            <li>7. 失败时回退为原始消息文本转储</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 服务层: Dream -->
+    <div class="module-card open" data-layer="service">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-service">服务层</span>Dream 深度记忆处理</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">定时触发的两阶段记忆处理：Phase 1 LLM 分析历史 → Phase 2 AgentRunner 编辑记忆文件。</div>
+        <div class="file-list"><span class="file-tag">agent/memory.py</span></div>
+        <div class="detail-section">
+          <h4>关键配置</h4>
+          <table class="detail-table">
+            <tr><th>参数</th><th>默认值</th><th>说明</th></tr>
+            <tr><td>interval_h</td><td>2</td><td>执行间隔（小时）</td></tr>
+            <tr><td>max_batch_size</td><td>20</td><td>每次处理历史条目上限</td></tr>
+            <tr><td>max_iterations</td><td>15</td><td>Phase 2 最大工具调用轮数</td></tr>
+            <tr><td>annotate_line_ages</td><td>true</td><td>为 MEMORY.md 行添加年龄标注</td></tr>
+            <tr><td>model_override</td><td>null</td><td>可指定专用模型</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 服务层: AutoCompact -->
+    <div class="module-card open" data-layer="service">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-service">服务层</span>AutoCompact 自动压缩</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">主动压缩空闲会话以降低后续请求的 token 成本和响应延迟。</div>
+        <div class="file-list"><span class="file-tag">agent/autocompact.py</span></div>
+        <div class="detail-section">
+          <h4>触发与策略</h4>
+          <ul class="detail-list">
+            <li>触发：会话空闲 > session_ttl_minutes 且 token 超限</li>
+            <li>策略：保留最近 8 条，其余调用 Consolidator 压缩</li>
+            <li>缓存：摘要存入内存字典，避免重复压缩</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工具层: ToolRegistry -->
+    <div class="module-card open" data-layer="tool">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-tool">工具层</span>ToolRegistry 工具注册系统</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">集中管理所有工具的定义、注册和调度执行。支持内置工具 + MCP 外部工具。</div>
+        <div class="file-list">
+          <span class="file-tag">tools/registry.py</span><span class="file-tag">tools/loader.py</span>
+          <span class="file-tag">tools/base.py</span><span class="file-tag">tools/schema.py</span>
+          <span class="file-tag">tools/context.py</span>
+        </div>
+        <div class="detail-section">
+          <h4>内置工具清单</h4>
+          <table class="detail-table">
+            <tr><th>类别</th><th>工具</th><th>文件</th><th>核心功能</th></tr>
+            <tr><td>文件</td><td>read_file</td><td>tools/filesystem.py</td><td>读取文件内容（支持行范围、offset/limit）</td></tr>
+            <tr><td>文件</td><td>edit_file</td><td>tools/filesystem.py</td><td>基于 search/replace 的精确编辑</td></tr>
+            <tr><td>文件</td><td>write_file</td><td>tools/filesystem.py</td><td>创建或覆盖文件</td></tr>
+            <tr><td>文件</td><td>list_dir</td><td>tools/filesystem.py</td><td>列出目录内容</td></tr>
+            <tr><td>系统</td><td>exec</td><td>tools/shell.py</td><td>执行 shell 命令并返回输出</td></tr>
+            <tr><td>系统</td><td>spawn</td><td>tools/spawn.py</td><td>后台启动进程并监控</td></tr>
+            <tr><td>系统</td><td>sandbox</td><td>tools/sandbox.py</td><td>隔离环境中执行命令</td></tr>
+            <tr><td>网络</td><td>web_search</td><td>tools/web.py</td><td>DuckDuckGo 网页搜索</td></tr>
+            <tr><td>网络</td><td>web_fetch</td><td>tools/web.py</td><td>抓取网页内容（含 SSRF 安全检测）</td></tr>
+            <tr><td>图像</td><td>image_generation</td><td>tools/image_generation.py</td><td>AI 图像生成（多提供商）</td></tr>
+            <tr><td>代码</td><td>notebook</td><td>tools/notebook.py</td><td>Jupyter notebook 操作</td></tr>
+            <tr><td>定时</td><td>cron_add/remove/list</td><td>tools/cron.py</td><td>动态管理定时任务</td></tr>
+            <tr><td>搜索</td><td>search</td><td>tools/search.py</td><td>文件名 glob 搜索</td></tr>
+            <tr><td>搜索</td><td>grep</td><td>tools/search.py</td><td>文件内容正则搜索</td></tr>
+            <tr><td>消息</td><td>send_message</td><td>tools/message.py</td><td>向用户发送消息</td></tr>
+            <tr><td>代理</td><td>task</td><td>tools/self.py</td><td>创建子代理执行后台任务</td></tr>
+            <tr><td>MCP</td><td>mcp_*</td><td>tools/mcp.py</td><td>动态加载外部 MCP 工具服务器</td></tr>
+          </table>
+        </div>
+        <div class="detail-section">
+          <h4>ToolContext 执行上下文（tools/context.py）</h4>
+          <ul class="detail-list">
+            <li>workspace: 工作空间根路径</li>
+            <li>session_key: 当前会话标识</li>
+            <li>file_state: 会话级文件状态（contextvars 隔离）</li>
+            <li>sandbox_mode: 沙箱模式标记</li>
+            <li>channel: 消息来源通道</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工具层: MCP -->
+    <div class="module-card open" data-layer="tool">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-tool">工具层</span>MCP 外部工具集成</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Model Context Protocol 集成，支持动态发现和加载外部工具服务器。</div>
+        <div class="file-list"><span class="file-tag">tools/mcp.py</span></div>
+        <div class="detail-section">
+          <h4>支持的传输方式</h4>
+          <table class="detail-table">
+            <tr><th>传输</th><th>配置</th><th>适用场景</th></tr>
+            <tr><td>stdio</td><td>command + args</td><td>本地进程通信</td></tr>
+            <tr><td>SSE</td><td>url</td><td>远程服务器事件流</td></tr>
+            <tr><td>streamableHttp</td><td>url</td><td>远程 HTTP 流式传输</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工具层: FileState -->
+    <div class="module-card open" data-layer="tool">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-tool">工具层</span>FileState 文件状态追踪</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">会话级别的文件读写状态追踪，使用 contextvars 实现线程安全隔离。</div>
+        <div class="file-list"><span class="file-tag">tools/file_state.py</span><span class="file-tag">tools/path_utils.py</span><span class="file-tag">tools/runtime_state.py</span></div>
+        <div class="detail-section">
+          <h4>追踪状态</h4>
+          <ul class="detail-list">
+            <li>read_files: 已读取文件的路径和时间记录</li>
+            <li>written_files: 已写入/编辑文件的路径和时间记录</li>
+            <li>contextvars 隔离：每个会话独立的文件状态，避免跨会话泄露</li>
+            <li>path_utils: 路径规范化和安全检查</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 提供商层: LLMProvider -->
+    <div class="module-card open" data-layer="provider">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-provider">提供商层</span>LLMProvider 大模型提供商</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">统一的 LLM 调用抽象，封装 15+ 服务商的 API 差异，提供一致的 chat/chat_stream 接口。</div>
+        <div class="file-list">
+          <span class="file-tag">providers/base.py</span><span class="file-tag">providers/factory.py</span>
+          <span class="file-tag">providers/registry.py</span><span class="file-tag">providers/anthropic_provider.py</span>
+        </div>
+        <div class="detail-section">
+          <h4>核心数据模型（providers/base.py）</h4>
+          <table class="detail-table">
+            <tr><th>类</th><th>关键字段</th><th>说明</th></tr>
+            <tr><td>LLMResponse</td><td>content, tool_calls, finish_reason, usage, reasoning_content</td><td>LLM 响应封装</td></tr>
+            <tr><td>ToolCallRequest</td><td>id, name, arguments</td><td>工具调用请求</td></tr>
+            <tr><td>GenerationSettings</td><td>temperature, max_tokens, reasoning_effort, top_p</td><td>生成参数配置</td></tr>
+          </table>
+        </div>
+        <div class="detail-section">
+          <h4>重试机制（providers/base.py）</h4>
+          <table class="detail-table">
+            <tr><th>模式</th><th>延迟</th><th>适用场景</th></tr>
+            <tr><td>标准重试</td><td>1s→2s→4s</td><td>AgentRunner 工具循环</td></tr>
+            <tr><td>持久重试</td><td>指数退避 max 60s</td><td>Dream 等关键调用</td></tr>
+            <tr><td>相同错误限制</td><td>超过 10 次停止</td><td>防止无限重试</td></tr>
+            <tr><td>图像降级</td><td>移除图像后重试</td><td>图像相关错误</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 提供商层: 适配矩阵 -->
+    <div class="module-card open" data-layer="provider">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-provider">提供商层</span>Provider 适配实现矩阵</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">各提供商的适配实现详情，展示不同 API 的封装方式。</div>
+        <div class="file-list">
+          <span class="file-tag">providers/anthropic_provider.py</span><span class="file-tag">providers/openai_compat_provider.py</span>
+          <span class="file-tag">providers/azure_openai_provider.py</span><span class="file-tag">providers/bedrock_provider.py</span>
+          <span class="file-tag">providers/github_copilot_provider.py</span><span class="file-tag">providers/fallback_provider.py</span>
+          <span class="file-tag">providers/openai_responses/converters.py</span>
+        </div>
+        <div class="detail-section">
+          <h4>适配详情</h4>
+          <table class="detail-table">
+            <tr><th>提供商</th><th>文件</th><th>适配方式</th><th>特殊处理</th></tr>
+            <tr><td>Anthropic</td><td>anthropic_provider.py</td><td>原生 SDK</td><td>thinking/reasoning 提取、prompt caching</td></tr>
+            <tr><td>OpenAI</td><td>openai_compat_provider.py</td><td>openai 库</td><td>Chat API / Responses API 双模式</td></tr>
+            <tr><td>Azure OpenAI</td><td>azure_openai_provider.py</td><td>openai 库 + Azure</td><td>Managed Identity / 自定义端点</td></tr>
+            <tr><td>AWS Bedrock</td><td>bedrock_provider.py</td><td>boto3</td><td>临时凭证 / 区域路由 / 流式适配</td></tr>
+            <tr><td>GitHub Copilot</td><td>github_copilot_provider.py</td><td>OAuth + API</td><td>设备码流程 / token 刷新</td></tr>
+            <tr><td>OpenRouter</td><td>openai_compat_provider.py</td><td>OpenAI 兼容</td><td>模型路由聚合</td></tr>
+            <tr><td>Ollama/LM Studio</td><td>openai_compat_provider.py</td><td>OpenAI 兼容</td><td>本地端点</td></tr>
+            <tr><td>DeepSeek/火山/千帆</td><td>openai_compat_provider.py</td><td>OpenAI 兼容</td><td>通用适配</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 提供商层: Fallback -->
+    <div class="module-card open" data-layer="provider">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-provider">提供商层</span>FallbackProvider 故障转移</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">多级故障转移，主模型不可用时自动切换到备用模型。</div>
+        <div class="file-list"><span class="file-tag">providers/fallback_provider.py</span></div>
+        <div class="detail-section">
+          <h4>转移策略</h4>
+          <ul class="detail-list">
+            <li>按 fallback_models 列表顺序串行尝试</li>
+            <li>已失败模型在同次请求中不再重试</li>
+            <li>每个 fallback 可为 model_preset 名称或 model 字符串</li>
+            <li>下次请求自动恢复优先使用主模型</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 提供商层: ImageGeneration -->
+    <div class="module-card open" data-layer="provider">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-provider">提供商层</span>ImageGeneration 图像生成</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">统一的图像生成提供商抽象，支持多服务切换。在 LLM 调用前预检测图像生成意图。</div>
+        <div class="file-list"><span class="file-tag">providers/image_generation.py</span><span class="file-tag">tools/image_generation.py</span><span class="file-tag">utils/image_generation_intent.py</span></div>
+        <div class="detail-section">
+          <ul class="detail-list">
+            <li>支持 OpenRouter、AIHubMix 等图像生成提供商</li>
+            <li>image_generation_intent.py：LLM 调用前预检测意图，优化工具选择</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 提供商层: Transcription -->
+    <div class="module-card open" data-layer="provider">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-provider">提供商层</span>Transcription 语音转写</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">处理语音消息转写，支持多服务商。</div>
+        <div class="file-list"><span class="file-tag">providers/transcription.py</span></div>
+        <div class="detail-section">
+          <ul class="detail-list">
+            <li>Groq Whisper：低延迟转写</li>
+            <li>OpenAI Whisper API</li>
+            <li>支持 transcription_language 语言配置</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 基础设施: Security -->
+    <div class="module-card open" data-layer="infra">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-infra">基础设施</span>Security 网络安全</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">SSRF 防护层，5 层递进检测阻止代理访问内部网络。</div>
+        <div class="file-list"><span class="file-tag">security/network.py</span></div>
+        <div class="detail-section">
+          <h4>5 层递进检测</h4>
+          <table class="detail-table">
+            <tr><th>层级</th><th>检测内容</th><th>实现</th></tr>
+            <tr><td>1. URL 解析</td><td>scheme 检查（仅允许 http/https）</td><td>urllib.parse.urlparse</td></tr>
+            <tr><td>2. 主机名</td><td>阻止裸 IP、空主机名</td><td>正则 + ipaddress</td></tr>
+            <tr><td>3. DNS 解析</td><td>解析域名到 IP</td><td>socket.getaddrinfo</td></tr>
+            <tr><td>4. IP 匹配</td><td>阻止私有/链路本地/环回地址</td><td>ipaddress.ip_network</td></tr>
+            <tr><td>5. 白名单</td><td>允许特定 CIDR（ssrf_whitelist）</td><td>configure_ssrf_whitelist()</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 基础设施: CommandRouter -->
+    <div class="module-card open" data-layer="infra">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-infra">基础设施</span>CommandRouter 命令路由</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">斜杠命令的三层分发路由，支持优先级、精确匹配和前缀匹配。</div>
+        <div class="file-list"><span class="file-tag">command/router.py</span><span class="file-tag">command/builtin.py</span></div>
+        <div class="detail-section">
+          <h4>三层路由</h4>
+          <table class="detail-table">
+            <tr><th>层级</th><th>匹配</th><th>锁</th><th>命令示例</th></tr>
+            <tr><td>priority</td><td>精确</td><td>锁外</td><td>/stop, /restart</td></tr>
+            <tr><td>exact</td><td>精确</td><td>锁内</td><td>/dream, /reset</td></tr>
+            <tr><td>prefix</td><td>最长前缀</td><td>锁内</td><td>/model claude, /skill weather</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 基础设施: CronService -->
+    <div class="module-card open" data-layer="infra">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-infra">基础设施</span>CronService 定时任务服务</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">管理 cron 定时任务的调度和执行引擎。</div>
+        <div class="file-list"><span class="file-tag">cron/service.py</span><span class="file-tag">cron/types.py</span><span class="file-tag">tools/cron.py</span></div>
+        <div class="detail-section">
+          <ul class="detail-list">
+            <li>两种模式：标准 cron 表达式 / every 固定间隔</li>
+            <li>时区支持（timezone 配置）</li>
+            <li>持久化：调度状态存储在 workspace/cron/</li>
+            <li>Agent 可通过 cron_add/remove/list 工具动态管理</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 基础设施: HeartbeatService -->
+    <div class="module-card open" data-layer="infra">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-infra">基础设施</span>HeartbeatService 心跳服务</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">周期唤醒代理检查任务，分决策+执行两阶段。</div>
+        <div class="file-list"><span class="file-tag">heartbeat/service.py</span></div>
+        <div class="detail-section">
+          <ul class="detail-list">
+            <li>Phase 1 决策：读取 HEARTBEAT.md → LLM 虚拟 heartbeat 工具 → skip/run</li>
+            <li>Phase 2 执行：仅 run 时触发 → 完整 AgentLoop 执行任务</li>
+            <li>设计：Phase 1 极简 token，避免频繁心跳消耗</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 基础设施: PairingStore -->
+    <div class="module-card open" data-layer="infra">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-infra">基础设施</span>PairingStore 配对验证</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">DM 私信发送者审批管理，新用户需输入配对码。</div>
+        <div class="file-list"><span class="file-tag">pairing/store.py</span></div>
+        <div class="detail-section">
+          <ul class="detail-list">
+            <li>未知用户 → 生成 8 位配对码（TTL 10 分钟）</li>
+            <li>验证正确 → 加入已批准列表（~/.onebot/pairing.json）</li>
+            <li>threading.Lock 线程安全</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 基础设施: Config -->
+    <div class="module-card open" data-layer="infra">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-infra">基础设施</span>Config 配置管理</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">基于 Pydantic 的类型安全配置系统，支持 JSON 文件 + 环境变量覆盖。</div>
+        <div class="file-list"><span class="file-tag">config/schema.py</span><span class="file-tag">config/loader.py</span><span class="file-tag">config/paths.py</span></div>
+        <div class="detail-section">
+          <h4>配置加载流程</h4>
+          <ul class="detail-list">
+            <li>1. load_config() 加载 ~/.onebot/config.json</li>
+            <li>2. resolve_config_env_vars() 替换 ${ENV} 变量</li>
+            <li>3. Pydantic 验证和默认值填充</li>
+            <li>4. model_presets 交叉验证</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 基础设施: Templates -->
+    <div class="module-card open" data-layer="infra">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-infra">基础设施</span>Templates 模板系统</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">基于 Jinja2 的提示词模板系统，支持按通道和场景自适应渲染。</div>
+        <div class="file-list"><span class="file-tag">templates/</span><span class="file-tag">utils/prompt_templates.py</span></div>
+        <div class="detail-section">
+          <h4>模板清单</h4>
+          <table class="detail-table">
+            <tr><th>模板</th><th>用途</th></tr>
+            <tr><td>identity.md</td><td>代理身份提示（注入 SOUL.md 内容）</td></tr>
+            <tr><td>platform_policy.md</td><td>按通道平台定制行为策略</td></tr>
+            <tr><td>skills_section.md</td><td>技能列表渲染</td></tr>
+            <tr><td>consolidator_archive.md</td><td>Consolidator 压缩提示</td></tr>
+            <tr><td>dream_phase1.md</td><td>Dream 分析阶段提示</td></tr>
+            <tr><td>dream_phase2.md</td><td>Dream 编辑阶段提示</td></tr>
+            <tr><td>subagent_system.md</td><td>子代理系统提示</td></tr>
+            <tr><td>max_iterations_message.md</td><td>迭代上限提示</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 基础设施: Utils -->
+    <div class="module-card open" data-layer="infra">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-infra">基础设施</span>Utils 工具函数库</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">通用工具函数集合，支撑各模块的基础能力。</div>
+        <div class="file-list">
+          <span class="file-tag">utils/helpers.py</span><span class="file-tag">utils/document.py</span>
+          <span class="file-tag">utils/gitstore.py</span><span class="file-tag">utils/evaluator.py</span>
+          <span class="file-tag">utils/media_decode.py</span><span class="file-tag">utils/artifacts.py</span>
+          <span class="file-tag">utils/progress_events.py</span><span class="file-tag">utils/runtime.py</span>
+        </div>
+        <div class="detail-section">
+          <h4>核心工具</h4>
+          <table class="detail-table">
+            <tr><th>工具</th><th>功能</th></tr>
+            <tr><td>document.py</td><td>PDF/Word/Excel/PPT 解析</td></tr>
+            <tr><td>gitstore.py</td><td>Git 操作封装（add/commit/blame）</td></tr>
+            <tr><td>evaluator.py</td><td>表达式安全评估</td></tr>
+            <tr><td>media_decode.py</td><td>多媒体解码和格式转换</td></tr>
+            <tr><td>artifacts.py</td><td>产物文件管理和打包</td></tr>
+            <tr><td>progress_events.py</td><td>进度事件标准化</td></tr>
+            <tr><td>runtime.py</td><td>运行时环境检测</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Onebot SDK -->
+    <div class="module-card open" data-layer="channel">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-channel">接入层</span>Onebot SDK 编程接口</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">高级 Python API，支持程序化调用代理。封装 AgentLoop，提供简化的 from_config + run 接口。</div>
+        <div class="file-list"><span class="file-tag">onebot.py</span></div>
+        <div class="detail-section">
+          <ul class="detail-list">
+            <li>Onebot.from_config()：从配置文件创建实例</li>
+            <li>bot.run(message, session_key, hooks)：提交消息并获取 RunResult</li>
+            <li>RunResult：content, tools_used, messages</li>
+            <li>钩子注入：SDKCaptureHook 自动捕获工具调用记录</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- module-grid -->
+
+  <div class="section-divider">📊 数据存储模型总览</div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(470px,1fr));gap:16px">
+    <div class="module-card open" data-layer="infra">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-infra">数据模型</span>文件存储结构</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">完整的文件系统布局。</div>
+        <div class="detail-section">
+<pre style="font-size:0.78em;color:#7ecfff;line-height:1.7;background:rgba(0,0,0,0.2);padding:12px;border-radius:6px">
+~/.onebot/
+├── config.json              # 全局配置
+├── pairing.json             # 配对审批数据
+└── workspace/
+    ├── SOUL.md              # 代理身份定义
+    ├── USER.md              # 用户档案
+    ├── MEMORY.md            # 长期记忆
+    ├── AGENTS.md            # 代理策略
+    ├── TOOLS.md             # 工具策略
+    ├── HEARTBEAT.md         # 心跳任务
+    ├── sessions/            # 会话目录
+    │   └── {channel}_{chat_id}.jsonl
+    ├── memory/              # 记忆归档
+    │   ├── MEMORY.md
+    │   ├── history.jsonl
+    │   ├── .cursor
+    │   └── .dream_cursor
+    ├── cron/                # cron 调度状态
+    └── skills/              # 自定义技能
+</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="module-card open" data-layer="infra">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-title"><span class="card-badge bg-infra">数据模型</span>消息格式与依赖图谱</div>
+        <span class="card-arrow">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">核心数据流转格式和依赖关系。</div>
+        <div class="detail-section">
+          <h4>JSONL 消息格式（sessions/*.jsonl）</h4>
+<pre style="font-size:0.78em;color:#7ecfff;line-height:1.7;background:rgba(0,0,0,0.2);padding:10px;border-radius:6px">
+{"role":"user","content":"你好","timestamp":"2026-..."}
+{"role":"assistant","content":"你好！","tool_calls":[...],"timestamp":"..."}
+{"role":"tool","tool_call_id":"xxx","name":"read_file","content":"..."}
+</pre>
+        </div>
+        <div class="detail-section">
+          <h4>模块依赖关系</h4>
+          <ul class="detail-list">
+            <li>loop.py → runner.py + context.py + memory.py + sessions + tools</li>
+            <li>runner.py → providers/ + tools/ + security/</li>
+            <li>memory.py → utils/gitstore.py</li>
+            <li>channels/ → bus/ + pairing/ + providers/transcription.py</li>
+            <li>api/ → loop.py（作为通道）</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- container -->
+
+<footer>
+  Onebot AI 架构框架图 · v0.1.5 · 生成时间 2026年 · 基于 onebot/ 源码分析
+</footer>
+
+<script>
+function toggleCard(header) {
+  const card = header.parentElement;
+  card.classList.toggle('open');
+}
+function expandAll() {
+  document.querySelectorAll('.module-card').forEach(c => c.classList.add('open'));
+  document.getElementById('btn-expand').classList.add('active');
+  document.getElementById('btn-collapse').classList.remove('active');
+}
+function collapseAll() {
+  document.querySelectorAll('.module-card').forEach(c => c.classList.remove('open'));
+  document.getElementById('btn-expand').classList.remove('active');
+  document.getElementById('btn-collapse').classList.add('active');
+}
+function filterLayer(layer) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const target = document.querySelector(`.nav-btn[onclick*="${layer}"]`);
+  if (target) target.classList.add('active');
+
+  const cards = document.querySelectorAll('.module-card');
+  cards.forEach(card => {
+    if (layer === 'all') {
+      card.classList.remove('hidden');
+    } else if (card.dataset.layer === layer || card.dataset.layer === undefined) {
+      card.classList.remove('hidden');
+    } else {
+      card.classList.add('hidden');
+    }
+  });
+}
+</script>
+</body>
+</html>
